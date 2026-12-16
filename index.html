@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agenda Kenmake</title>
+<meta name="claude:search" content="Demostración de una agenda de citas para negocios. Muestra dos celulares: en uno el cliente reserva y en el otro el dueño ve la cita llegar.">
+<link rel="icon" href="icono-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(900px 480px at 50% -160px,#33421a,transparent) #0d1116;color:#f2f4f4;font:16px/1.5 "DM Sans",system-ui,sans-serif}
+a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.arriba{max-width:760px;margin:auto;padding:34px 16px 20px;text-align:center}
+h1{margin:0;font:400 clamp(42px,9vw,68px)/.98 "Bebas Neue",Impact,sans-serif;text-wrap:balance}
+.arriba p{margin:10px auto 0;max-width:46ch;color:#c3cad2}
+.cambia{display:none}
+.fonos{display:flex;justify-content:center;gap:44px;padding:8px 16px 30px}
+figure{margin:0;width:372px}
+figcaption{text-align:center;font-weight:700;margin-bottom:10px}
+figcaption small{display:block;font-weight:400;font-size:14px;color:#b0b7c0}
+iframe{display:block;width:100%;height:720px;border:9px solid #262d35;border-radius:38px;background:#fff}
+.abajo{text-align:center;padding:10px 16px 48px}
+.abajo a{display:inline-block;padding:15px 26px;border-radius:14px;background:#c2f036;color:#14190a;font-weight:700;text-decoration:none}
+.abajo p{color:#b0b7c0;font-size:14px;margin:14px 0 0}
+@media(max-width:800px){
+  .arriba{padding-top:22px;padding-bottom:14px}
+  .cambia{display:flex;gap:6px;margin:0 16px 12px;padding:5px;background:#1b2229;border-radius:14px}
+  .cambia button{flex:1;min-height:46px;border:0;border-radius:10px;background:none;color:#f2f4f4;font:700 15px "DM Sans",sans-serif}
+  .cambia button[aria-pressed=true]{background:#c2f036;color:#14190a}
+  .fonos{padding:0 10px 22px} figure{width:100%;max-width:420px} figure.fuera{display:none} figcaption{display:none}
+  iframe{height:min(720px,86dvh);border-width:6px;border-radius:26px}
+}
+</style>
+</head>
+<body>
+<div class="arriba"><h1>Tu cliente reserva solo. Tú nada más atiendes.</h1><p>Haz una cita como cliente y mírala llegar a la agenda del dueño. Es un negocio de ejemplo: toca todo sin miedo.</p></div>
+<div class="cambia"><button data-v="c" aria-pressed="true">Soy el cliente</button><button data-v="d" aria-pressed="false">Soy el dueño</button></div>
+<div class="fonos">
+  <figure id="c"><figcaption>Lo que ve tu cliente<small>Abre un enlace, sin instalar nada</small></figcaption><iframe src="reservar.html" title="Pantalla del cliente"></iframe></figure>
+  <figure id="d" class="fuera"><figcaption>Lo que ves tú<small>Se instala en tu celular como una app</small></figcaption><iframe src="panel.html" title="Agenda del dueño"></iframe></figure>
+</div>
+<div class="abajo"><a target="_blank" rel="noopener" href="https://wa.me/18498846470?text=%C2%A1Hola!%20Vi%20la%20agenda%20y%20la%20quiero%20para%20mi%20negocio.">La quiero para mi negocio</a><p>Kenmake Soluciones · WhatsApp (849) 884-6470</p></div>
+<script>
+document.querySelectorAll(".cambia button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".cambia button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  for (const id of ["c", "d"]) document.getElementById(id).classList.toggle("fuera", id !== b.dataset.v);
+});
+</script>
+</body>
+</html>
