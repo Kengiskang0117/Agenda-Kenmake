@@ -1,0 +1,1 @@
+Una carpeta por cliente, con su logo y su portada. Ejemplo: clientes/salon-ana/logo.png

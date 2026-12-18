@@ -33,13 +33,13 @@ const NEGOCIO = {
     6: ["09:00", "19:00"]
   },
 
-  // @@SERVICIOS  min = cuánto dura, en minutos
+  // @@SERVICIOS  min = cuánto dura, en minutos. img = su foto (se puede quitar)
   servicios: [
-    { id: "manicure",   nombre: "Manicure",          min: 45,  precio: 500 },
-    { id: "pedicure",   nombre: "Pedicure",          min: 60,  precio: 700 },
-    { id: "acrilicas",  nombre: "Uñas acrílicas",    min: 120, precio: 1800 },
-    { id: "cejas",      nombre: "Diseño de cejas",   min: 30,  precio: 400 },
-    { id: "lavado",     nombre: "Lavado y secado",   min: 60,  precio: 800 }
+    { id: "manicure",   nombre: "Manicure",          min: 45,  precio: 500, img: "manicure.jpg" },
+    { id: "pedicure",   nombre: "Pedicure",          min: 60,  precio: 700, img: "pedicure.jpg" },
+    { id: "acrilicas",  nombre: "Uñas acrílicas",    min: 120, precio: 1800, img: "acrilicas.jpg" },
+    { id: "cejas",      nombre: "Diseño de cejas",   min: 30,  precio: 400, img: "cejas.jpg" },
+    { id: "lavado",     nombre: "Lavado y secado",   min: 60,  precio: 800, img: "lavado.jpg" }
   ],
 
   // @@ZONA  República Dominicana = -4

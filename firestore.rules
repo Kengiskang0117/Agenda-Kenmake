@@ -1,0 +1,129 @@
+rules_version = '2';
+// REGLAS DE LA AGENDA · Se pegan en Firebase → Firestore Database → Reglas → Publicar.
+// Son el portero: aunque alguien tenga el código de la página, solo pasa lo que aquí se permite.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // ---- ¿QUIÉN ERES? ----
+    // Kengis: su cuenta está anotada en "admins"
+    function admin() {
+      return request.auth != null && exists(/databases/$(db)/documents/admins/$(request.auth.uid));
+    }
+    // Dueño: su cuenta está anotada en "miembros" y dice cuál es SU negocio
+    function dueno(n) {
+      return request.auth != null
+        && exists(/databases/$(db)/documents/miembros/$(request.auth.uid))
+        && get(/databases/$(db)/documents/miembros/$(request.auth.uid)).data.negocio == n;
+    }
+
+    // Nadie puede nombrarse admin desde la página: eso solo se hace en la consola
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /miembros/{uid} {
+      allow get: if admin() || (request.auth != null && request.auth.uid == uid);
+      allow list, write: if admin();
+    }
+
+    match /negocios/{n} {
+      // Nombre, colores, servicios y horario: los ve cualquiera que tenga el enlace
+      allow get: if true;
+      allow list, create: if admin();
+      // El dueño solo cambia servicios y horario. Pausar o cambiar el nombre: solo Kengis
+      allow update: if admin() || (dueno(n)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['servicios', 'horario']));
+      allow delete: if false;
+
+      function base() { return /databases/$(db)/documents/negocios/$(n); }
+      function activo() { return get(base()).data.activo == true; }
+      // La cita que corresponde a una clave (se busca por el papelito privado de "enlaces")
+      function citaDe(k) {
+        return getAfter(/databases/$(db)/documents/negocios/$(n)/citas/$(
+          getAfter(/databases/$(db)/documents/negocios/$(n)/enlaces/$(k)).data.cita)).data;
+      }
+
+      // ---- HORAS OCUPADAS: públicas, pero SIN nombres ni teléfonos ----
+      match /dias/{dia} {
+        allow read: if true;
+        allow write: if dueno(n);
+        allow create: if suma({}, {});
+        allow update: if suma(resource.data.ocupadas, resource.data.bloqueos)
+                      || quita(resource.data.ocupadas, resource.data.bloqueos);
+
+        // Un cliente agrega UNA hora, y tiene que ser la de la cita que está creando
+        function suma(antes, bloqueos) {
+          let d = request.resource.data;
+          let cambio = d.ocupadas.diff(antes);
+          let c = citaDe(d.ultimo);
+          return activo()
+            && d.keys().hasOnly(['ocupadas', 'bloqueos', 'ultimo'])
+            && d.bloqueos == bloqueos
+            && cambio.affectedKeys() == [d.ultimo].toSet()
+            && cambio.addedKeys() == [d.ultimo].toSet()
+            && c.clave == d.ultimo && c.estado == 'pendiente' && c.dia == dia
+            && d.ocupadas[d.ultimo] == {'ini': c.ini, 'fin': c.ini + c.dur};
+        }
+        // Un cliente libera UNA hora, solo si en ese momento cancela esa misma cita
+        function quita(antes, bloqueos) {
+          let d = request.resource.data;
+          let cambio = d.ocupadas.diff(antes);
+          let c = citaDe(d.ultimo);
+          return d.keys().hasOnly(['ocupadas', 'bloqueos', 'ultimo'])
+            && d.bloqueos == bloqueos
+            && cambio.affectedKeys() == [d.ultimo].toSet()
+            && cambio.removedKeys() == [d.ultimo].toSet()
+            && c.clave == d.ultimo && c.estado == 'cancelada';
+        }
+      }
+
+      // ---- CITAS: con nombre y teléfono, privadas ----
+      match /citas/{id} {
+        // La lista completa: solo el dueño de ESE negocio
+        allow list, delete: if dueno(n);
+        // Una sola cita: quien tenga su código secreto (queda en el celular del cliente)
+        allow get: if true;
+        allow create: if dueno(n) || (activo() && citaValida(request.resource.data) && ocupaSuHora(request.resource.data));
+        allow update: if dueno(n) || cancelaLaSuya();
+
+        function citaValida(c) {
+          return c.keys().hasOnly(['dia','ini','dur','servicios','precio','nombre','tel','estado','origen','nueva','clave','creado'])
+            && c.dia is string && c.dia.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+            && c.ini is int && c.ini >= 0 && c.ini < 1440
+            && c.dur is int && c.dur > 0 && c.dur <= 720
+            && c.servicios is list && c.servicios.size() > 0 && c.servicios.size() <= 15
+            && c.precio is number && c.precio >= 0
+            && c.nombre is string && c.nombre.size() >= 2 && c.nombre.size() <= 60
+            && c.tel is string && c.tel.matches('^[0-9]{10}$')
+            && c.estado == 'pendiente' && c.origen == 'web' && c.nueva == true
+            && c.clave is string && c.creado == request.time;
+        }
+        // No se puede crear una cita sin apartar su hora en el mismo movimiento
+        function ocupaSuHora(c) {
+          return getAfter(/databases/$(db)/documents/negocios/$(n)/dias/$(c.dia)).data.ocupadas[c.clave]
+              == {'ini': c.ini, 'fin': c.ini + c.dur};
+        }
+        // El cliente solo puede cancelar: ni cambiar precio, ni nombre, ni hora
+        function cancelaLaSuya() {
+          return resource.data.estado == 'pendiente'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'nueva'])
+            && request.resource.data.estado == 'cancelada' && request.resource.data.nueva == true
+            && !(resource.data.clave in getAfter(/databases/$(db)/documents/negocios/$(n)/dias/$(resource.data.dia)).data.ocupadas);
+        }
+      }
+
+      // Papelito privado que une la hora ocupada con su cita. Nadie de afuera lo lee.
+      match /enlaces/{k} {
+        allow create: if request.resource.data.keys().hasOnly(['cita'])
+          && getAfter(/databases/$(db)/documents/negocios/$(n)/citas/$(request.resource.data.cita)).data.clave == k;
+        allow read, delete: if dueno(n);
+      }
+
+      // Motivo de las horas bloqueadas (almuerzo, médico…): solo el dueño
+      match /bloqueos/{id} {
+        allow read, write: if dueno(n);
+      }
+    }
+    // Todo lo que no está escrito arriba queda prohibido.
+  }
+}

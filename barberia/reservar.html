@@ -10,11 +10,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="estilo.css">
 <style>
-header{background:var(--marca);color:#fff;overflow:hidden}
-header .caja{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:0;padding-top:calc(20px + env(safe-area-inset-top))}
+header{position:relative;background:var(--marca);color:#fff;overflow:hidden}
+header .tira{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
+header::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(12,8,8,.86),rgba(12,8,8,.3))}
+header .caja{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:calc(56px + env(safe-area-inset-top));padding-bottom:0}
 header h1{font-size:30px;line-height:1.05;font-weight:800}
 header .txt{padding-bottom:22px}
-header svg{flex:none;width:132px;height:92px;display:block}
 .pasos{display:flex;gap:6px;margin-bottom:18px}
 .pasos i{flex:1;height:5px;border-radius:5px;background:var(--linea)} .pasos i.ya{background:var(--marca)}
 .serv{display:flex;align-items:center;gap:12px;width:100%;padding:14px;margin-top:10px;border:1.5px solid var(--linea);border-radius:14px;background:#fff;text-align:left}
@@ -23,6 +24,7 @@ header svg{flex:none;width:132px;height:92px;display:block}
 .serv[aria-pressed=true]{border-color:var(--marca);background:#eef5fb}
 .serv[aria-pressed=true] em{background:var(--marca);border-color:var(--marca)}
 .serv[aria-pressed=true] em::after{content:"";position:absolute;left:7px;top:2px;width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.serv.confoto{padding:8px 14px 8px 8px;line-height:1.35}.serv .mini{width:92px;height:92px;border-radius:10px}.serv.confoto em{margin-right:2px}
 .parte{margin-top:18px;font-weight:700}
 .barra{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--linea)}
 .barra .caja{padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px}
@@ -37,13 +39,9 @@ footer{padding:18px 16px 26px;text-align:center;font-size:14px;color:var(--gris)
 </style>
 </head>
 <body>
-<header><div class="caja">
+<header><img class="tira" src="detalle.jpg" alt=""><div class="caja">
   <div class="txt"><h1 id="nombre"></h1><p id="lema"></p></div>
-  <!-- Dibujo: tijera y poste de barbero -->
-  <svg viewBox="0 0 132 92" aria-hidden="true">
-    <defs><pattern id="r" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="24" height="24" fill="#fff"/><rect width="24" height="8" fill="#f2553d"/><rect y="12" width="24" height="6" fill="#5b9bd8"/></pattern></defs>
-    <rect x="88" y="4" width="30" height="12" rx="6" fill="#b9cbdc"/><rect x="91" y="16" width="24" height="80" fill="url(#r)"/>
-    <g fill="none" stroke="#dfeaf5" stroke-width="5" stroke-linecap="round"><circle cx="20" cy="74" r="10"/><circle cx="48" cy="74" r="10"/><path d="M26 65L48 18M42 65L20 18"/></g></svg>
+  
 </div></header>
 
 <main class="caja" id="pantalla"></main>
@@ -55,6 +53,7 @@ footer{padding:18px 16px 26px;text-align:center;font-size:14px;color:var(--gris)
 {
 // Lo que el cliente va escogiendo
 const v = { paso: 1, ids: [], dia: "", ini: null, nombre: "", tel: "", citaId: "", error: "" };
+const tocado = new URLSearchParams(location.search).get("s"); if (tocado) v.ids = [tocado];
 const MIAS = "agenda-barberia-mi-cita";                       // recuerda en este celular cuál es su cita
 const miCita = () => { try { return localStorage.getItem(MIAS) || ""; } catch (e) { return v.citaId; } };
 const recordar = id => { v.citaId = id; try { localStorage.setItem(MIAS, id); } catch (e) {} };
@@ -75,7 +74,9 @@ function pintar() {
     const a = ahora(), mia = e.citas.find(c => c.id === miCita() && c.estado === "pendiente" && (c.dia > a.dia || (c.dia === a.dia && c.ini > a.min)));
     p.innerHTML = pasos + (mia ? `<div class="mia"><h3>Ya tienes una cita</h3><p>${esc(diaCorto(mia.dia))} a las ${horaTexto(mia.ini)}</p><button class="btn texto" data-ver="${esc(mia.id)}">Ver o cancelar</button></div>` : "") +
       `<h2>¿Qué te quieres hacer?</h2><p class="gris">Puedes escoger más de uno.</p>` +
-      e.ajustes.servicios.map(s => `<button class="serv" data-serv="${esc(s.id)}" aria-pressed="${v.ids.includes(s.id)}"><span><b>${esc(s.nombre)}</b><small class="gris chico">${duracion(s.min)}</small></span><b class="num">${dinero(s.precio)}</b><em></em></button>`).join("");
+      e.ajustes.servicios.map(s => hayFotos(e.ajustes.servicios)
+        ? `<button class="serv confoto" data-serv="${esc(s.id)}" aria-pressed="${v.ids.includes(s.id)}">${fotoServicio(s)}<span><b>${esc(s.nombre)}</b><small class="gris chico">${duracion(s.min)}</small><b class="num">${dinero(s.precio)}</b></span><em></em></button>`
+        : `<button class="serv" data-serv="${esc(s.id)}" aria-pressed="${v.ids.includes(s.id)}"><span><b>${esc(s.nombre)}</b><small class="gris chico">${duracion(s.min)}</small></span><b class="num">${dinero(s.precio)}</b><em></em></button>`).join("");
   }
   if (v.paso === 2) {
     const hoy = ahora().dia, dias = Array.from({ length: NEGOCIO.diasAdelante }, (_, i) => sumarDias(hoy, i));

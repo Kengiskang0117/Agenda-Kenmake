@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Kenmake · Negocios</title>
+<link rel="icon" href="icono-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="estilo.css">
+<style>
+:root{--marca:#1d2a12;--texto-marca:#33491c;--suave:#eef6d8;--acento:#c2f036}
+.neg{padding:16px 0;border-bottom:1px solid var(--linea)}.neg h3 span{font-size:13px;background:var(--suave);border-radius:20px;padding:2px 10px;margin-left:6px}.neg .off{background:#f7d9d5}
+.bots{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.bots .btn{width:auto;min-height:44px;padding:8px 14px;font-size:15px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}textarea{display:block;width:100%;min-height:150px;margin-top:6px;padding:10px 14px;border:1.5px solid #cdb9c0;border-radius:12px;font:inherit;font-size:16px}
+input[type=color]{padding:4px}.hor{display:grid;grid-template-columns:120px 1fr 1fr;gap:8px;align-items:center;margin-top:6px}.hor label{margin:0;display:flex;gap:8px;align-items:center;text-transform:capitalize}.hor input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0}.hor input{margin:0}.hor input[type=time]{padding:8px;text-align:center}.hor input::-webkit-calendar-picker-indicator{display:none}
+small{display:block;color:var(--gris);font-weight:400}
+</style>
+</head>
+<body><main class="caja" id="v"><p class="gris">Abriendo…</p></main><div class="aviso" id="aviso" role="status" hidden></div>
+<script src="comun.js"></script>
+<script type="module">
+import { configurado, alEntrar, esAdmin, salir, listaNegocios, guardarNegocio, crearNegocio, olvide, enlaceDe } from "./nube.js";
+let lista = [], actual = null;
+const avisar = t => { $("#aviso").textContent = t; $("#aviso").hidden = false; setTimeout(() => $("#aviso").hidden = true, 3500); };
+if (!configurado) $("#v").innerHTML = "<h2>Falta conectar Firebase</h2><p>Pega tu configuración en firebase-config.js</p>";
+else alEntrar(async u => { if (!u) return location.replace("panel.html"); try { if (!(await esAdmin(u))) return location.replace("panel.html"); await verLista(); } catch (e) { console.error(e); $("#v").innerHTML = "<h2>No se pudo abrir</h2><p>Revisa tu internet y las reglas.</p>"; } });
+
+async function verLista() {
+  lista = (await listaNegocios()).sort((a, b) => a.nombre.localeCompare(b.nombre)); actual = null;
+  $("#v").innerHTML = `<h2>Mis negocios</h2><p class="gris">${lista.length} en total, ${lista.filter(n => n.activo).length} activos</p><button class="btn" data-nuevo style="margin:16px 0 8px">Agregar negocio</button>` +
+    lista.map(n => `<div class="neg"><h3>${esc(n.nombre)}<span class="${n.activo ? "" : "off"}">${n.activo ? "Activo" : "En pausa"}</span></h3><p class="gris chico">${esc(enlaceDe(n.id))}<br>${esc(n.correo)}</p>
+      <div class="bots"><button class="btn claro" data-editar="${esc(n.id)}">Editar</button><button class="btn claro" data-copiar="${esc(n.id)}">Copiar enlace</button><button class="btn claro" data-pausa="${esc(n.id)}">${n.activo ? "Pausar" : "Activar"}</button><button class="btn claro" data-clave="${esc(n.correo)}">Cambiar contraseña</button></div></div>`).join("") + `<button class="btn texto" data-salir style="margin-top:24px">Salir</button>`;
+}
+const enlaceDeNombre = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+
+function verForm(n) {
+  actual = n; const d = n || { nombre: "", lema: "", direccion: "", whatsapp: "", puestos: 1, cadaMinutos: 30, marca: "#8e1f4f", acento: "#ff7a59", dibujo: "salon", logo: "", portada: "", servicios: [], horario: { 0: null, 1: ["09:00","18:00"], 2: ["09:00","18:00"], 3: ["09:00","18:00"], 4: ["09:00","18:00"], 5: ["09:00","18:00"], 6: ["09:00","18:00"] } };
+  const campo = (id, t, v, x = "") => `<label for="${id}">${t}</label><input id="${id}" value="${esc(v)}" ${x}>`;
+  $("#v").innerHTML = `<h2>${n ? "Editar " + esc(n.nombre) : "Negocio nuevo"}</h2>` + campo("nombre", "Nombre", d.nombre, 'maxlength="40"') +
+    (n ? "" : campo("id", "Enlace <small>Letras, números y guiones. Después no se cambia.</small>", "", 'maxlength="40" autocapitalize="none"')) +
+    campo("lema", "Frase corta", d.lema, 'maxlength="60" placeholder="Uñas, cejas y cabello"') + campo("direccion", "Dirección", d.direccion, 'maxlength="120"') + campo("whatsapp", "WhatsApp del negocio", d.whatsapp.replace(/^1/, ""), 'type="tel"') +
+    `<div class="dos"><div>${campo("puestos", "Atienden a la vez", d.puestos, 'type="number" min="1" max="20"')}</div><div><label for="cada">Horas cada</label><select id="cada">${[15, 20, 30, 45, 60].map(x => `<option value="${x}" ${x === d.cadaMinutos ? "selected" : ""}>${x} minutos</option>`).join("")}</select></div>
+    <div>${campo("marca", "Color principal", d.marca, 'type="color"')}</div><div>${campo("acento", "Color del botón", d.acento, 'type="color"')}</div></div>
+    <label for="dibujo">Foto de muestra <small>Se usa mientras el dueño manda una foto de su local.</small></label><select id="dibujo">${[["salon", "Salón"], ["barberia", "Barbería"], ["", "Ninguna"]].map(([v, t]) => `<option value="${v}" ${v === d.dibujo ? "selected" : ""}>${t}</option>`).join("")}</select>` +
+    campo("logo", "Logo <small>Nombre del archivo en clientes/(su enlace)/. Vacío si no tiene.</small>", d.logo, 'placeholder="logo.png"') + campo("portada", "Foto de portada <small>Si la pones, reemplaza la de muestra.</small>", d.portada, 'placeholder="portada.jpg"') +
+    `<label for="servicios">Servicios <small>Uno por línea: nombre, minutos, precio. Si tiene foto, agrega el archivo: Pedicure, 60, 700, pedicure.jpg</small></label><textarea id="servicios" placeholder="Manicure, 45, 500&#10;Pedicure, 60, 700">${esc(d.servicios.map(s => [s.nombre, s.min, s.precio, ...(s.img ? [s.img] : [])].join(", ")).join("\n"))}</textarea>
+    <label>Horario</label>${[1,2,3,4,5,6,0].map(i => { const h = d.horario[i]; return `<div class="hor"><label><input type="checkbox" id="a${i}" ${h ? "checked" : ""}>${DIAS[i]}</label><input type="time" id="d${i}" aria-label="Abre" value="${h ? h[0] : "09:00"}"><input type="time" id="h${i}" aria-label="Cierra" value="${h ? h[1] : "18:00"}"></div>`; }).join("")}` +
+    (n ? "" : campo("correo", "Correo del dueño", "", 'type="email" autocapitalize="none"') + campo("clave", "Contraseña para empezar <small>8 o más. Dile que la cambie después.</small>", "", 'autocomplete="off"')) +
+    `<p class="error" id="err" role="alert"></p><button class="btn" data-guardar style="margin-top:12px">${n ? "Guardar cambios" : "Crear negocio"}</button><button class="btn texto" data-volver>Volver</button>`;
+  if (!n) $("#nombre").oninput = () => $("#id").value = enlaceDeNombre($("#nombre").value);
+  scrollTo(0, 0);
+}
+function leerForm() {
+  const x = i => $("#" + i).value.trim(), tel = limpiarTel(x("whatsapp")), servicios = [], horario = {};
+  if (x("nombre").length < 2) throw "Falta el nombre.";
+  if (!tel) throw "El WhatsApp debe tener 10 números.";
+  if (!(+x("puestos") >= 1)) throw "Pon cuántas personas atienden a la vez.";
+  for (const [i, l] of x("servicios").split("\n").filter(l => l.trim()).entries()) {
+    const m = l.match(/^(.+?),\s*(\d+),\s*(\d+)(?:,\s*([\w-]+\.(?:png|jpe?g|webp)))?\s*$/i); if (!m || +m[2] < 5 || +m[2] > 720) throw `Revisa esta línea: «${l}». Va así: Manicure, 45, 500 o Manicure, 45, 500, manicure.jpg`;
+    servicios.push({ id: actual?.servicios.find(s => s.nombre === m[1].trim())?.id || "s" + Date.now().toString(36) + i, nombre: m[1].trim(), min: +m[2], precio: +m[3], ...(m[4] ? { img: m[4] } : {}) });
+  }
+  if (!servicios.length) throw "Pon al menos un servicio.";
+  for (let i = 0; i < 7; i++) { const a = $("#d" + i).value, b = $("#h" + i).value; horario[i] = $("#a" + i).checked ? [a, b] : null; if (horario[i] && !(a < b)) throw `Revisa el horario del ${DIAS[i]}.`; }
+  for (const k of ["logo", "portada"]) if (x(k) && !/^[\w.-]+\.(png|jpe?g|webp|svg)$/i.test(x(k))) throw "El nombre de la imagen va sin espacios y termina en .png o .jpg";
+  return { nombre: x("nombre"), lema: x("lema"), direccion: x("direccion"), whatsapp: "1" + tel, puestos: Math.floor(+x("puestos")), cadaMinutos: +x("cada"), anticipacion: actual?.anticipacion ?? 60, diasAdelante: actual?.diasAdelante ?? 30, zona: -4, marca: x("marca"), acento: x("acento"), dibujo: x("dibujo"), logo: x("logo"), portada: x("portada"), servicios, horario };
+}
+async function guardar(b) {
+  const err = t => $("#err").textContent = t; err(""); let d;
+  try { d = leerForm(); } catch (e) { return err(typeof e === "string" ? e : "Revisa los datos."); }
+  b.disabled = true;
+  try {
+    if (actual) await guardarNegocio(actual.id, d);
+    else {
+      const id = $("#id").value.trim(), correo = $("#correo").value.trim(), clave = $("#clave").value;
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || id.length < 3) { b.disabled = false; return err("El enlace lleva 3 o más letras minúsculas, números o guiones."); }
+      if (clave.length < 8) { b.disabled = false; return err("La contraseña debe tener 8 o más."); }
+      await crearNegocio(id, d, correo, clave);
+    }
+    await verLista(); avisar("Guardado"); scrollTo(0, 0);
+  } catch (e) { console.error(e); b.disabled = false; err({ "enlace-usado": "Ese enlace ya lo tiene otro negocio.", "auth/email-already-in-use": "Ese correo ya tiene una cuenta.", "auth/invalid-email": "El correo no está bien escrito.", "permission-denied": "Firebase no lo permitió. Revisa las reglas y tu cuenta de admin." }[e.code] || "No se pudo guardar. Revisa tu internet."); }
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+  try {
+    if ("nuevo" in d) verForm(null); else if (d.editar) verForm(lista.find(n => n.id === d.editar)); else if ("volver" in d) await verLista(); else if ("guardar" in d) guardar(b);
+    else if (d.copiar) { await navigator.clipboard.writeText(enlaceDe(d.copiar)); avisar("Enlace copiado"); }
+    else if (d.pausa) { await guardarNegocio(d.pausa, { activo: !lista.find(n => n.id === d.pausa).activo }); await verLista(); }
+    else if (d.clave) { await olvide(d.clave); avisar("Le llegó un correo para cambiarla"); }
+    else if ("salir" in d) { await salir(); location.replace("panel.html"); }
+  } catch (x) { console.error(x); avisar("No se pudo. Intenta otra vez"); }
+});
+</script>
+</body></html>

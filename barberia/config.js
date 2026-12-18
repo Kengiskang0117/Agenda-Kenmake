@@ -33,13 +33,13 @@ const NEGOCIO = {
     6: ["09:00", "20:00"]
   },
 
-  // @@SERVICIOS  min = cuánto dura, en minutos
+  // @@SERVICIOS  min = cuánto dura, en minutos. img = su foto (se puede quitar)
   servicios: [
-    { id: "corte",      nombre: "Corte de cabello",  min: 45, precio: 500 },
-    { id: "corte-barba",nombre: "Corte y barba",     min: 60, precio: 800 },
-    { id: "barba",      nombre: "Arreglo de barba",  min: 30, precio: 350 },
-    { id: "nino",       nombre: "Corte de niño",     min: 30, precio: 400 },
-    { id: "cejas",      nombre: "Cejas",             min: 15, precio: 150 }
+    { id: "corte",      nombre: "Corte de cabello",  min: 45, precio: 500, img: "corte.jpg" },
+    { id: "corte-barba",nombre: "Corte y barba",     min: 60, precio: 800, img: "corte-barba.jpg" },
+    { id: "barba",      nombre: "Arreglo de barba",  min: 30, precio: 350, img: "barba.jpg" },
+    { id: "nino",       nombre: "Corte de niño",     min: 30, precio: 400, img: "nino.jpg" },
+    { id: "cejas",      nombre: "Cejas",             min: 15, precio: 150, img: "cejas.jpg" }
   ],
 
   // @@ZONA  República Dominicana = -4

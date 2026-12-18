@@ -7,7 +7,7 @@
 //  piden las cosas con estas mismas funciones.
 // =====================================================================
 const Datos = (() => {
-  const CLAVE = "agenda-kenmake-v1";
+  const CLAVE = "agenda-kenmake-v2";
   const avisos = [];
   let estado;
 

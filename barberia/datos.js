@@ -7,7 +7,7 @@
 //  piden las cosas con estas mismas funciones.
 // =====================================================================
 const Datos = (() => {
-  const CLAVE = "agenda-barberia-v1";
+  const CLAVE = "agenda-barberia-v2";
   const avisos = [];
   let estado;
 

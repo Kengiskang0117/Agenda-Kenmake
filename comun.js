@@ -76,3 +76,12 @@ function horasLibres(estado, dia, dur, opciones = {}) {
   }
   return salida;
 }
+
+// ---------------------------------------------------------------------
+//  FOTOS DE LOS SERVICIOS (opcionales). Cada servicio puede llevar img: "foto.jpg".
+//  Si uno no tiene foto y los demás sí, sale su inicial para que la lista no se descuadre.
+// ---------------------------------------------------------------------
+const hayFotos = lista => lista.some(s => s.img);
+const fotoServicio = s => s.img
+  ? `<img class="mini" alt="" loading="lazy" src="${esc((NEGOCIO.carpeta || "") + s.img)}">`
+  : `<i class="mini">${esc(s.nombre.slice(0, 1).toUpperCase())}</i>`;
